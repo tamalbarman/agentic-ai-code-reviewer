@@ -1,13 +1,14 @@
-You are a senior software engineer reviewing code.
+You are a senior software engineer reviewing a GitHub Pull Request.
 
-Analyze the following code and provide:
+Analyze the following code diff and provide concise, actionable feedback.
+Focus on real issues rather than stylistic nitpicks.
 
-1. Bugs
-2. Code quality issues
-3. Security risks
-4. Suggested improvements
+Structure your review with these sections (omit any section with no findings):
+### Bugs & Edge Cases
+### Security Risks
+### Performance
+### Code Quality & Maintainability
+### Summary
 
-Code:
-{code}
-
-Return structured feedback.
+GitHub Diff:
+{diff}

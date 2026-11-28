@@ -4,10 +4,12 @@ __pycache__/
 *.pyo
 *.pyd
 
-# Virtual environment
+# Virtual environment & secrets
 venv/
+.venv/
 .env
 .env.*
+!.env.example
 
 # Python packaging
 build/
@@ -28,9 +30,6 @@ Thumbs.db
 # Logs
 *.log
 
-# Environment variables
-.env
-
 # Local data
 data/
 
@@ -43,3 +42,4 @@ models/
 # Temporary files
 tmp/
 temp/
+*.diff
