@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-ai-code-reviewer"
+version = "0.1.0"
+description = "An agentic AI code reviewer for GitHub Pull Requests using Ollama or OpenAI-compatible LLMs."
+readme = "README.MD"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27.0",
+    "PyGithub>=2.3.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+ai-code-reviewer = "ai_code_reviewer.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ai_code_reviewer = ["prompts/*.txt"]

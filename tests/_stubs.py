@@ -2,9 +2,14 @@
 
 import sys
 import types
+from pathlib import Path
+
+SRC_DIR = Path(__file__).resolve().parent.parent / "src"
 
 
 def ensure_test_dependencies() -> None:
+    if str(SRC_DIR) not in sys.path:
+        sys.path.insert(0, str(SRC_DIR))
     try:
         import httpx  # noqa: F401
     except ModuleNotFoundError:

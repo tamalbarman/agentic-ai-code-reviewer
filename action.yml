@@ -1,0 +1,99 @@
+name: "Agentic AI Code Reviewer"
+description: "Automatically review GitHub Pull Requests using local Ollama or any OpenAI-compatible LLM."
+author: "tamalbarman"
+
+branding:
+  icon: "git-pull-request"
+  color: "blue"
+
+inputs:
+  github-token:
+    description: "GitHub token with pull-requests: write permission."
+    required: false
+    default: ${{ github.token }}
+  llm-provider:
+    description: "LLM provider to use ('openai' or 'ollama')."
+    required: false
+    default: "openai"
+  openai-api-key:
+    description: "API key for OpenAI or any OpenAI-compatible provider (required when llm-provider is 'openai')."
+    required: false
+    default: ""
+  openai-base-url:
+    description: "Base URL for OpenAI-compatible chat completions API."
+    required: false
+    default: "https://api.openai.com/v1"
+  openai-model:
+    description: "Model name when llm-provider is 'openai'."
+    required: false
+    default: "gpt-4o-mini"
+  ollama-url:
+    description: "Ollama generate endpoint URL when llm-provider is 'ollama'."
+    required: false
+    default: "http://localhost:11434/api/generate"
+  ollama-model:
+    description: "Model name when llm-provider is 'ollama'."
+    required: false
+    default: "qwen2.5:3b"
+  pr-number:
+    description: "Pull Request number to review (defaults to the triggering PR)."
+    required: false
+    default: ${{ github.event.pull_request.number }}
+  post:
+    description: "Set to 'true' to post the review as a PR comment, or 'false' for dry-run logs only."
+    required: false
+    default: "true"
+  include-ignored:
+    description: "Set to 'true' to include lockfiles and minified assets that are skipped by default."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version used to run the reviewer."
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Agentic AI Code Reviewer
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: pip install --no-cache-dir "$ACTION_PATH"
+
+    - name: Run AI Code Review
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        LLM_PROVIDER: ${{ inputs.llm-provider }}
+        OPENAI_API_KEY: ${{ inputs.openai-api-key }}
+        OPENAI_BASE_URL: ${{ inputs.openai-base-url }}
+        OPENAI_MODEL: ${{ inputs.openai-model }}
+        OLLAMA_URL: ${{ inputs.ollama-url }}
+        OLLAMA_MODEL: ${{ inputs.ollama-model }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        POST_COMMENT: ${{ inputs.post }}
+        INCLUDE_IGNORED: ${{ inputs.include-ignored }}
+        REPO_NAME: ${{ github.repository }}
+      run: |
+        if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+          echo "Error: pr-number must be a positive integer (got '$PR_NUMBER')." >&2
+          exit 1
+        fi
+        if [[ "$LLM_PROVIDER" != "openai" && "$LLM_PROVIDER" != "ollama" ]]; then
+          echo "Error: llm-provider must be 'openai' or 'ollama' (got '$LLM_PROVIDER')." >&2
+          exit 1
+        fi
+        args=(--repo "$REPO_NAME" --pr "$PR_NUMBER" --provider "$LLM_PROVIDER")
+        if [ "$POST_COMMENT" = "true" ]; then
+          args+=(--post)
+        fi
+        if [ "$INCLUDE_IGNORED" = "true" ]; then
+          args+=(--include-ignored)
+        fi
+        ai-code-reviewer "${args[@]}"

@@ -160,12 +160,33 @@ python3 -m unittest discover -s tests -v
 
 ## 6. Automated PR Reviews with GitHub Actions
 
-This repository includes [.github/workflows/ai-code-review.yml](.github/workflows/ai-code-review.yml), which automatically reviews Pull Requests when they are opened or updated.
+This repository includes a reusable composite action ([action.yml](action.yml)), so you can add automated PR reviews to **any** GitHub repository without copying the source code.
 
-To enable it in your own repository:
-1. Copy `.github/workflows/ai-code-review.yml` (and the project files) into your repo.
-2. Go to **GitHub Repository → Settings → Secrets and variables → Actions**.
-3. Add **`OPENAI_API_KEY`** as a repository secret (`GITHUB_TOKEN` is provided automatically by GitHub Actions).
+1. In your repository, create `.github/workflows/ai-code-review.yml`:
+   ```yaml
+   name: AI Code Review
+
+   on:
+     pull_request:
+       types: [opened, synchronize, reopened]
+
+   permissions:
+     contents: read
+     pull-requests: write
+
+   jobs:
+     review:
+       runs-on: ubuntu-latest
+       steps:
+         - name: Run AI Code Review
+           uses: tamalbarman/agentic-ai-code-reviewer@main
+           with:
+             openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+             openai-model: gpt-4o-mini
+   ```
+2. Go to **GitHub Repository → Settings → Secrets and variables → Actions** and add **`OPENAI_API_KEY`** (`GITHUB_TOKEN` is provided automatically).
+
+> **Tip:** To use another OpenAI-compatible provider (e.g. Groq, OpenRouter, or Gemini's OpenAI-compatible endpoint), pass `openai-base-url` and `openai-model` under `with:`. Set `post: "false"` to preview reviews in the workflow logs without commenting on the PR.
 
 ---
 

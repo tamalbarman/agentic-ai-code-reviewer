@@ -4,6 +4,8 @@ from pathlib import PurePosixPath
 
 from github import Github
 
+from ai_code_reviewer.security import is_sensitive_file, sanitize_review_output
+
 try:
     from dotenv import load_dotenv
 
@@ -41,6 +43,11 @@ DEFAULT_IGNORED_EXTENSIONS = frozenset(
         ".eot",
         ".lock",
     }
+)
+
+SENSITIVE_FILE_PLACEHOLDER = (
+    "[content withheld: sensitive file detected — "
+    "review manually and rotate any exposed credentials]"
 )
 
 
@@ -83,6 +90,15 @@ class GitHubService:
 
         result: list[PRFileDiff] = []
         for file in pr.get_files():
+            if is_sensitive_file(file.filename):
+                result.append(
+                    PRFileDiff(
+                        filename=file.filename,
+                        status=getattr(file, "status", "modified"),
+                        patch=SENSITIVE_FILE_PLACEHOLDER,
+                    )
+                )
+                continue
             if not file.patch:
                 continue
             if ignore_generated and should_ignore_file(file.filename):
@@ -112,7 +128,8 @@ class GitHubService:
         return "\n\n".join(sections)
 
     def comment_on_pr(self, repo_name: str, pr_number: int, comment: str) -> None:
-        """Post a markdown review comment on the Pull Request."""
+        """Post a sanitized markdown review comment on the Pull Request."""
+        safe_comment = sanitize_review_output(comment)
         repo = self.github.get_repo(repo_name)
         pr = repo.get_pull(pr_number)
-        pr.create_issue_comment(comment)
+        pr.create_issue_comment(safe_comment)
